@@ -80,6 +80,7 @@ internal static class VideoSource
             do
             {
                 // The initial Read above has already retrieved frame zero.
+                // frame 是原视频帧号，sample 是 5 Hz 采样序号。向下取整可避免选到采样时刻之后的画面。
                 if (sample < (long)limit * Hz && frame == Math.Floor(sample * fps / Hz + 1e-7))
                 {
                     if ((frame != 0 && !cap.Retrieve(image)) || image.Empty() ||

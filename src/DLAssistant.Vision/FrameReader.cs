@@ -47,6 +47,7 @@ public sealed class FrameReader(string directory):IDisposable
             Cv2.Resize(raw,scaled,new Size(854,480),interpolation:InterpolationFlags.Area);
             f=scaled;
         }
+        // 在统一的 854×480 坐标系检测顶栏与地图。商店或记分板遮挡画面时，跳过受影响的识别。
         int dy=TopStrip.Shift(f);
         bool shop=TopStrip.Shop(f);
         int teamBar=shop ? 0 : TopStrip.Team(f,dy);
@@ -57,6 +58,7 @@ public sealed class FrameReader(string directory):IDisposable
         var status=Enumerable.Range(0,12).Select(i=>header ?
             TopStrip.Read(hud,f,i,dy,Roster.Slots[i]?.Id) : SlotStatus.Missing).ToArray();
         bool hd=raw.Width==1920 && raw.Height==1080;
+        // 经济数字和低血量时的细血条容易在缩放中丢失，1080p 输入可回到原图复核。
         if(hd && header)
         {
             for(int j=0;j<12;j++)

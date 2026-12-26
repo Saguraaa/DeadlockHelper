@@ -32,6 +32,7 @@ def read_exact(pipe: BinaryIO, size: int, *, allow_eof=False):
 
 
 def receive(pipe: BinaryIO) -> dict | None:
+    # 管道按字节传输。先读 4 字节小端长度，再按长度收齐一条 JSON，后续图像数据另行读取。
     prefix = read_exact(pipe, _LENGTH.size, allow_eof=True)
     if prefix is None:
         return None
@@ -63,6 +64,7 @@ class LiveSession:
         self.reset()
 
     def reset(self):
+        # 换局时复用已加载的网络，清除上一局的头像轨迹、阵容、重生计时和评分窗口。
         self.reader.reset()
         self.observations = ObservationMerger()
         self.clock = SampleClock()
@@ -76,6 +78,7 @@ class LiveSession:
             or hud["t"] != index / 5
         ):
             raise ValueError("Expected increasing frame indices with t = index / 5")
+        # 采集频率为 5 Hz。与录像共用同一条观测处理流程，每半秒对齐一次样本，每个整秒最多返回一条决策。
         detected = self.reader.recognize(hud, minimap, top)
         observation = self.observations.merge(hud, detected)
         tick = None

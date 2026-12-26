@@ -40,6 +40,7 @@ class Reader:
             raise ValueError("Non-increasing observation time")
         if crop.shape != (405, 405, 3) or crop.dtype != np.uint8:
             raise ValueError("Expected a 405x405 BGR uint8 crop")
+        # 超过 0.61 秒未收到观测或 HUD 消失时，清除短期位置记录，避免沿用失效的轨迹。
         if self.last is None or t - self.last > 0.61 or not status["hud"]:
             self.recent.clear()
         self.last = t
@@ -49,6 +50,7 @@ class Reader:
             self.refine.step(empty, {"t": t}, {})
             return {"t": t, "hud": False, "positions": {}, "reasons": {}}
         players = status["players"]
+        # 先从像素产生候选，再用当前阵容、阵营和顶栏状态筛选。近期轨迹只帮助选择本帧的观测点。
         boxes = unpack(predict(self.net, self.device, [crop])[0], self.ckpt["hero_ids"])
         methods = decide(players, status["self_slot"], t, boxes, self.recent)
         base = {
@@ -63,6 +65,8 @@ class Reader:
             ],
             "outputs": {k: keys(v) for k, v in methods.items()},
         }
+        # 头像重叠时，用第二个网络补充候选，并检查局部纹理和颜色。
+        # 复核时优先保留可信的首次定位，再结合近期轨迹与在线模板补齐其余可见目标。
         scores = {"t": t, "peaks": self.crowd.scan([crop])[0]}
         evidence = {"t": t, "evidence": self.check.step(crop, base, scores)}
         online = keys(self.online.step(crop, status, base))

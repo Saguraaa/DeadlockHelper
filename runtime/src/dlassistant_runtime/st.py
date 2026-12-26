@@ -84,6 +84,7 @@ def _load(model_id=MODEL_ID):
     mode = "A2" if a2 else "A1"
     weights = verified(package / "model.pt", A2_WEIGHTS_SHA if a2 else WEIGHTS_SHA)
     checkpoint = torch.load(io.BytesIO(weights), map_location="cpu", weights_only=True)
+    # 校验权重所属训练阶段和观测协议。A1、A2 即使张量维度兼容，启用的地图特征和训练范围仍有区别。
     expected = {
         "kind": "defense",
         "protocol": "v2-fight-site",
@@ -119,6 +120,8 @@ def _souls(text):
 
 def _grid(heroes, mask, buildings, building_mask, team, observer):
     """Both models use count maps for heroes and binary landmark occupancy."""
+    # 每帧 11 层依次为双方兵线、四类建筑、营地、保留层、己方英雄、可见敌人和敌人旧点。
+    # 单独记录每层的有效性，使模型能区分观测为空和观测缺失。
     grid = np.zeros((TICKS, 11, SIDE, SIDE), np.float32)
     valid = np.zeros((TICKS, 11), bool)
     landmarks = _BUILDINGS if team == 2 else -_BUILDINGS[::-1, [1, 0, 3, 2]]
@@ -172,6 +175,7 @@ def _pack(heroes, mask, buildings, building_mask, frames, team, observer, *, map
 
 def _read_heroes(players, heroes, mask, observer_present):
     souls = [_souls(p["souls_text"]) for p in players[:6]]
+    # 以己方六人的平均经济为基准。缺少任意一人的读数时整队跳过此特征，以免改变比较基准。
     if None not in souls:
         mean = sum(souls) / 6
         heroes[:6, 3] = (np.asarray(souls) - mean) / max(1, mean)
@@ -207,6 +211,7 @@ def _read_heroes(players, heroes, mask, observer_present):
         xy = p["observer_xy"]
         if enemy:
             # Visibility is independent of the icon reader finding a coordinate.
+            # 敌方的可见性来自顶栏，坐标来自头像识别。两项独立记录，避免把未识别到的位置当成视野丢失。
             if type(p["bar"]) is not bool or p["visible"] is not p["bar"]:
                 continue
             mask[j, 6] = True
@@ -245,6 +250,7 @@ def _history(window, heroes, mask, frames, observer):
                 continue
             if j not in previous:
                 continue
+            # 只在确认敌人已离开视野时沿用最后一次可见坐标。若重生距今比该坐标的年龄还短，旧点属于上一次生命。
             last = previous[j]
             age = t - window[last]["t"]
             if mask[k, j, 9] and heroes[k, j, 9] < age:
@@ -275,6 +281,7 @@ def prepare(window, *, a2=False):
         or not all(type(i) is int and 0 < i < 1024 for i in ids)
     ):
         raise ValueError("Current observer or roster is incomplete")
+    # 与训练时保持一致，己方在前，双方各按英雄 ID 排序。同步换算本人索引，供分类头取出目标玩家的表示。
     order = sorted(range(12), key=lambda i: (i >= 6, ids[i]))
     observer = order.index(slot)
     heroes = np.zeros((TICKS, 12, 10), np.float32)
@@ -284,6 +291,7 @@ def prepare(window, *, a2=False):
     frames = np.zeros(TICKS, bool)
     maps = [None] * TICKS
     for k, source in enumerate(window):
+        # 输入固定为 [60 帧, 12 名英雄, 10 个特征]。缺测时保留原时间位置，帧掩码与各字段掩码分别生效。
         if source["tick_s"] != last["tick_s"] - (TICKS - 1 - k) * 0.5:
             raise ValueError("Irregular sample timeline")
         if source["t"] is None or not source["header"] or source["shop"]:
@@ -361,6 +369,7 @@ class STScorer:
             return None
         if not math.isfinite(logit):
             raise ValueError("Non-finite risk logit")
+        # Platt 校准将原始分数映射为未来 30 秒受袭概率。按正负分支计算 Sigmoid，避免指数溢出。
         a, b = self._coefficients
         value = a * logit + b
         e = math.exp(-abs(value))

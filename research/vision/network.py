@@ -24,6 +24,7 @@ class Skip(nn.Module):
 class Localizer(nn.Module):
     def __init__(self, classes=44):
         super().__init__()
+        # 两次步长为 2 的卷积将特征图的采样间隔扩大到 4 像素，两个检测分支共享这份特征。
         self.base = nn.Sequential(
             block(3, 24, 2),
             block(24, 32),
@@ -33,8 +34,11 @@ class Localizer(nn.Module):
             Skip(64),
             Skip(64),
         )
+        # 第一条路径先定位再辨认。center 的前两通道分别检测己方和敌方头像中心，后两通道回归格内横纵偏移。
+        # identity 在候选中心处给出各英雄的分类分数。
         self.center = nn.Sequential(block(64, 32), nn.Conv2d(32, 4, 1))
         self.identity = nn.Sequential(block(64, 64), nn.Conv2d(64, classes, 1))
+        # 第二条路径直接对每个网格位置分类。第 0 类表示背景，其余类别对应英雄。
         self.direct = nn.Sequential(block(64, 64), nn.Conv2d(64, classes + 1, 1))
 
     def forward(self, x):

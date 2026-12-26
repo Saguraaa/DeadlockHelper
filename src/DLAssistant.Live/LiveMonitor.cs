@@ -182,6 +182,7 @@ public sealed class LiveMonitor(string root, Profile profile, Sensitivity level,
         while (!stop.IsCancellationRequested && target.IsForeground())
         {
             var ms = clock.ElapsedMilliseconds;
+            // 按单调时钟划分 200 毫秒的采样间隔。处理超时时跳过错过的帧，避免用同一张画面补齐历史。
             int index = last < 0 ? 0 : (int)(ms / 200);
             if (index <= last)
             {
@@ -228,6 +229,7 @@ public sealed class LiveMonitor(string root, Profile profile, Sensitivity level,
             if (restored > 0)
                 log?.Write(new("roster_restored", segment) { ClockS = hud.ClockS, Known = 12 - restored, FrameIndex = index });
             gameSeconds = hud.ClockS ?? gameSeconds;
+            // 生死状态随每一帧更新，阵亡时立即撤下提示，无需等到下一次整秒评分。
             bool wasDead = alerts.Dead;
             if (hud.Spectating) alerts.ObserveLife(false);
             else if (hud.SelfSlot is int slot) alerts.ObserveLife(hud.Players[slot].Alive);
@@ -248,6 +250,7 @@ public sealed class LiveMonitor(string root, Profile profile, Sensitivity level,
             if (!target.IsForeground()) return "失去前台";
             stage = "推理管道";
             var request = Stopwatch.GetTimestamp();
+            // 逐帧向推理进程发送结构化观测和小地图，只有需要复核血条时才请求附带顶栏。
             var result = worker.SendAsync(index, hud, observation.Minimap, observation.Top, stop,
                                          requireTop: LiveObservation.RequiresTop(hud))
                                .GetAwaiter().GetResult();
@@ -255,6 +258,7 @@ public sealed class LiveMonitor(string root, Profile profile, Sensitivity level,
             if (!target.IsForeground() || stop.IsCancellationRequested) return "失去前台";
             received++;
             long elapsed = clock.ElapsedMilliseconds;
+            // 按收到回复的实际时间推进告警时钟，先标记超时缺口，再接受仍在时限内的决策。
             alerts.Advance(elapsed);
             int warnings = alerts.Summary.Warnings;
             stage = "处理决策";

@@ -71,6 +71,7 @@ struct Latest {
             if (!frame) return;
             auto stamp = frame.SystemRelativeTime().count();
             std::lock_guard guard(mutex);
+            // 只保留时间戳最新的帧。识别速度低于采集速度时，避免逐帧排队导致提醒越来越晚。
             if (stamp > newest && SUCCEEDED(failure)) {
                 newest = stamp;
                 next = std::move(frame);
@@ -162,6 +163,7 @@ struct Capture {
         // the 480-line detector. Leave a margin for the minimap resampler.
         const UINT w = size.Width, h = size.Height;
         const auto [top, x, y] = HudBounds::For(w, h);
+        // 仅把顶栏和小地图沿纵向拼入可读纹理。复制到 CPU 时按真实行跨度读取，并放回原画面的对应位置。
         const D3D11_BOX header{0, 0, 0, w, top, 1};
         const D3D11_BOX minimap{x, y, 0, w, h, 1};
         context->CopySubresourceRegion(staging.get(), 0, 0, 0, 0, source, 0, &header);

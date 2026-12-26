@@ -128,6 +128,7 @@ public sealed class MapReader
                 if (low > 100 && high - low < 60 && Math.Abs(x) <= 1 && Math.Abs(y) <= 1) white++;
                 if (Math.Abs(x) <= 1 && Math.Abs(y) <= 1) peak = Math.Max(peak, high);
             }
+            // 只对曾经识别到的营地判断清空。连续两次达到暗区条件才确认，单次缺图仍记为未知。
             if (peak < 85 && n <= 3 && seen[i])
             {
                 missing[i] = (byte)Math.Min(2, missing[i] + 1);
@@ -200,6 +201,7 @@ public sealed class MapReader
 
     private static (double distance, double length) Project(Point[] route, double x, double y)
     {
+        // 逐段找离兵线标记最近的投影点。用前面各段的总长加上本段投影距离，得到沿路线的推进距离。
         double offset = 0, along = 0, best = double.PositiveInfinity;
         for (int i=1; i<route.Length; i++)
         {

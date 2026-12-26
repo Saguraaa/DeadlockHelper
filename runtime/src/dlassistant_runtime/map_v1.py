@@ -50,6 +50,7 @@ def paint(grid, valid, fields, team, buildings, extent):
 
     def mark(layer, xy, known, present):
         inside = (np.abs(xy) <= extent).all(axis=-1)
+        # 已确认清空的营地仍是有效观测。只有已知、存在且处于地图内的目标才在网格上画点。
         valid[:, layer] = (known & (~present | inside)).any(axis=1)
         t, item = np.nonzero(known & present & inside)
         pixels = (xy[t, item] * (1, -1) + extent) * size / (2 * extent)
@@ -65,6 +66,7 @@ def paint(grid, valid, fields, team, buildings, extent):
         routes = -routes[::-1, ::-1]
     lengths = np.linalg.norm(np.diff(routes, axis=1), axis=2)
     knots = np.c_[np.zeros(3), lengths.cumsum(axis=1)]
+    # 将各段累计路程归一化，按实际路程插值还原兵线位置。敌方从另一端出发，因此要反转推进比例。
     knots /= knots[:, -1:]
     progress = fields["lanes"][..., :2].astype(np.float64)
     known = fields["lane_mask"][..., :2] & np.isfinite(progress) & (progress >= 0) & (progress <= 1)

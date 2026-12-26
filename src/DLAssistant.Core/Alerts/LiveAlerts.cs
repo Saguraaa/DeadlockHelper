@@ -26,6 +26,7 @@ public sealed class LiveAlerts(Thresholds thresholds)
 
     public void Advance(long elapsedMs)
     {
+        // 整秒后预留 350 毫秒给采集与推理。超时后立即推进到下一秒，迟到的结果不能再改写已显示的提醒。
         while (elapsedMs >= next * 1000L + DeadlineMs)
         {
             Frame = policy.Step(next++, Dead ? InputState.Dead : InputState.Missing, null, 0);
@@ -43,6 +44,7 @@ public sealed class LiveAlerts(Thresholds thresholds)
         bool wasExpanded = Frame.Expanded;
         Frame = Dead ? policy.Step(next++, InputState.Dead, null, 0)
                      : policy.Step(next++, tick.State, tick.Score, tick.Samples, tick.GankProbability);
+        // 按有概率的有效秒统计覆盖量，只在提示由收起转为展开时计一次告警。
         if (Frame.Probability is double probability)
             Summary = new(Summary.Predictions + 1, Math.Max(Summary.Peak ?? 0, probability),
                 Summary.Warnings + (!wasExpanded && Frame.Expanded ? 1 : 0));

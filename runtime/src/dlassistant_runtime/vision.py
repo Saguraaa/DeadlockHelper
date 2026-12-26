@@ -7,7 +7,7 @@ from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parents[3]
 _MAP_SHAPE = (405, 405, 3)
-VISION_MANIFEST_SHA256 = "46be08eaef44548f0a350014f90d011c4262878f6ed7c94b80a604a05ca9029b"
+VISION_MANIFEST_SHA256 = "96d13864c00b214cfe09812860b801de97a951003a918185270c2d371d0a8449"
 
 
 def verify_vision():
@@ -37,6 +37,7 @@ class PortraitReader:
         import numpy as np
         import torch
 
+        # 模板、识别代码与权重按同一份清单校验，防止游戏更新或混用不同发布包导致类别映射错位。
         verify_vision()
         # Import the bundled recognizer only after checking its files.
         path = str(_ROOT / "research")
@@ -72,6 +73,7 @@ class PortraitReader:
                 raise ValueError("Missing top pixels for secondary health bar check")
             return top
 
+        # 只有存活敌人的血条读数不确定时才按需访问顶栏像素。若地标复核恢复了小地图，再尝试较大头像模板。
         result = self.resolve(self.reader, self.check, minimap, hud, current_top)
         result["positions"].update(self.expanded.check(minimap, hud, result))
         return result

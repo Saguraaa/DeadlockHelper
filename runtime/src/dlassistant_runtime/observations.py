@@ -82,6 +82,7 @@ class ObservationMerger:
             if not header:
                 h["players"][i] = _unobserved(p)
                 continue
+            # 先清空初步定位，只有同帧复核后的坐标才能写回。敌人还必须存活且顶栏确认可见。
             p.update(marker=None, observer_xy=None, world_xy=None)
             if not h["hud"] or p["alive"] is not True:
                 continue
@@ -107,6 +108,7 @@ def _position(player, point, team):
     v = (py + 0.5) * 480 / 1080 - 0.5
     x, y = round((u - 755.2) * 128, 1), round((379.3 - v) * 128, 1)
     player["marker"] = {"native_x": px, "native_y": py, "x": round(u), "y": round(v), "score": None}
+    # 模型使用己方视角的坐标。还原统一世界坐标时，第 3 队视角需绕原点旋转 180 度。
     player["observer_xy"] = [x, y]
     if team:
         player["world_xy"] = [x, y] if team == 2 else [-x, -y]
@@ -186,6 +188,7 @@ class SampleClock:
         t = row["t"]
         if self.previous is None:
             self.tick = math.ceil(t * 2) / 2
+        # 按半秒对齐 5 Hz 观测，只选采样时刻或更早的画面。滞后至少一帧的观测由 _sample 标记为缺测。
         while self.tick <= t:
             # At .6 the previous .4 observation is eligible for the .5 tick.
             # No pixel or HUD value from .6 can influence that earlier sample.
@@ -206,6 +209,7 @@ class SampleClock:
         for p in row["players"]:
             hero = p["hero_id"]
             elapsed = None
+            # 确认死亡后跨缺测帧保留状态。首次确认复活时，以能读到的比赛时钟为起点，避免把暂停时长算进来。
             if hero is not None and p["alive"] is False:
                 self.dead.add(hero)
                 self.returned_at.pop(hero, None)

@@ -52,6 +52,7 @@ public sealed class AlertPolicy
 
     public AlertFrame Step(int second, InputState state, double? logit, int samples, double? probability = null)
     {
+        // 每秒消费一次输入。缺测也占一个时间位置，防止把间隔数秒的高分误计为连续达线。
         if (second != previous + 1 || !Enum.IsDefined(state) || samples is < 0 or > 60 ||
             (state == InputState.Ready) != logit.HasValue ||
             (state == InputState.Ready && thresholds.Critical is null) != probability.HasValue ||
@@ -61,6 +62,7 @@ public sealed class AlertPolicy
         previous = second;
         if (state != InputState.Ready)
         {
+            // 缺测会中断连续计数。已展开的提示最多保留两秒中断状态，期间不显示旧概率。
             above = below = 0;
             missed = state == InputState.Missing ? missed + 1 : 0;
             return frame = state switch
@@ -73,10 +75,12 @@ public sealed class AlertPolicy
         }
 
         missed = 0;
+        // 触发阈值按原始分数设定。A2 只在显示时使用校准概率，灵敏度控制连续达线秒数。
         double score = logit!.Value;
         above = score >= thresholds.Trigger ? above + 1 : 0;
         below = score < (thresholds.Release ?? thresholds.Trigger) ? below + 1 : 0;
         bool critical = thresholds.Critical is double high && score >= high;
+        // A1 的紧急档可立即触发。持续有评分时，已展开的提示需连续三秒低于解除线才收起，以减少闪烁。
         bool visible = critical || above >= thresholds.Confirmations || (frame.Expanded && below < 3);
         return frame = visible
             ? new(critical ? Indicator.Critical : Indicator.Warning, probability ?? thresholds.Gauge(score), probability)

@@ -132,6 +132,7 @@ public sealed class PredictionPipe : IDisposable
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(token);
         deadline.CancelAfter(TimeSpan.FromSeconds(4));
         var ct = deadline.Token;
+        // 请求先写带长度的 JSON，再按固定尺寸写小地图和可选顶栏。只有双方都支持省略顶栏时才能少传一块像素。
         bool includeTop = requireTop || !optionalTop;
         await WriteAsync(new { type = includeTop ? "frame" : "frame_no_top", index, hud }, ct).ConfigureAwait(false);
         await pipe.WriteAsync(minimap.AsMemory(), ct).ConfigureAwait(false);
@@ -145,6 +146,7 @@ public sealed class PredictionPipe : IDisposable
         if (result.GetProperty("type").GetString() != "result" || result.GetProperty("index").GetInt32() != index)
             throw new InvalidDataException("回复不属于当前帧。");
         var tick = result.GetProperty("tick").Deserialize<Decision>(ReplayFiles.Json);
+        // 采集与响应逐帧配对，但只有整秒帧包含评分状态。帧号与秒数必须同时匹配，以免展示过期结果。
         if (index % 5 == 0 ? tick?.Second != index/5 : tick != null)
             throw new InvalidDataException("决策时间和采样帧不一致。");
         if (tick != null) validator.Accept(tick, index/5);

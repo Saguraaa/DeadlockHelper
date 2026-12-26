@@ -41,6 +41,7 @@ class DecisionStream:
         # A short death can fall between samples. The spectator highlight
         # can also belong to a living teammate.
         slot = observation["self_slot"]
+        # 本人阵亡或进入观战时清空历史，复活后重新收集 60 个半秒样本，避免把队友视角拼进当前生命。
         if observation.get("spectating") or (
             slot is not None and observation["players"][slot]["alive"] is False
         ):
@@ -78,6 +79,7 @@ class DecisionStream:
             self.awaiting_return = False
         if self.origin is not None and not self.awaiting_return:
             self.window.append(sample)
+        # 历史每半秒更新一次，只在整秒产生决策。先判断阵亡、比赛时钟尚未确定或缺测，再检查历史是否齐全。
         if t % 1:
             return None
         score = elapsed = None
@@ -93,6 +95,7 @@ class DecisionStream:
             or subject["world_xy"] is None
         ):
             state = "missing"
+        # 时序注意力按英雄身份关联各帧。即使已满 60 帧，只要窗口内仍有未确认的本人槽位或英雄，就继续预热。
         elif len(self.window) < 60 or any(
             row["self_slot"] is None or any(p["hero_id"] is None for p in row["players"])
             for row in self.window
@@ -119,6 +122,7 @@ class DecisionStream:
             + sum(game_map["enemy_wave_progress_mask"]),
             "players": [visible_slot(p, i < 6) for i, p in enumerate(players)],
         }
+        # A2 同时输出原始分数和校准概率，前者供提醒策略比较阈值，后者供界面展示。未评分时概率留空。
         if getattr(self.scorer, "model_id", None) == A2_ID:
             probability = None
             if state == "ready":

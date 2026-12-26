@@ -21,6 +21,7 @@ public sealed class VideoImport(string root)
             throw new FileNotFoundException("缺少录像识别工具，请完整解压发布包并保留 tools 目录。");
         string name = $"pov-{DateTime.Now:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}"[..28];
         string output = Path.Combine(root, "artifacts", "recordings", name);
+        // 每次导入使用独立目录。逐帧读取 HUD 与图块，按帧匹配头像坐标，最后复用实时模式的 A2 评分流程。
         List<string> arguments = ["--video", source, output];
         if (maxSeconds is int limit) arguments.Add(limit.ToString());
         await Run(reader, arguments, "1/3  读取顶部栏与地图", progress, cancellationToken);
@@ -52,6 +53,7 @@ public sealed class VideoImport(string root)
             catch (InvalidOperationException) { } // Process has just exited.
             catch (System.ComponentModel.Win32Exception) { }
         });
+        // 同时读取标准错误和进度输出，避免任一管道写满后阻塞子进程。
         var errors = process.StandardError.ReadToEndAsync();
         while (await process.StandardOutput.ReadLineAsync() is string line)
         {

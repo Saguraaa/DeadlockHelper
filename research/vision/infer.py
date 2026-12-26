@@ -26,6 +26,7 @@ def predict(net, device, images):
     direct, cls = joint.float().softmax(1)[:, 1:].max(1)
     obj, team = center.max(1)
     out = []
+    # 两条路径分别寻找局部峰值，避免同一张头像占满候选列表。候选随后还要经过阵容与可见性检查。
     for signal, cl, identity in [(obj, label, prob), (direct, cls, direct)]:
         signal = signal.contiguous()
         b, _, W = signal.shape
@@ -36,6 +37,7 @@ def predict(net, device, images):
         def get(a, b=b, ind=ind):
             return a.reshape(b, -1).gather(1, ind)
 
+        # 只有按中心定位的分支使用偏移量。乘以步长 4 后，坐标回到 405 × 405 的小地图裁剪区域。
         dx = get(h[:, 2]).float().clamp(-1, 1) if cl is label else 0
         dy = get(h[:, 3]).float().clamp(-1, 1) if cl is label else 0
         data = torch.stack(
@@ -55,6 +57,7 @@ def predict(net, device, images):
 
 
 def unpack(result, ids):
+    # 将网络的类别下标还原为英雄 ID，并将裁剪区域的相对坐标平移到 1080p 画面。
     ret = {}
     for key, arr in zip(["two_stage", "direct"], result):
         proposals = []
