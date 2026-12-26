@@ -1,0 +1,8 @@
+{
+  "model": "a2-map1-500-1222-r1",
+  "levels": {
+    "conservative": {"release": null, "trigger": 0.5954732298851013, "critical": null, "confirmations": 3},
+    "standard": {"release": null, "trigger": 0.5954732298851013, "critical": null, "confirmations": 2},
+    "sensitive": {"release": null, "trigger": 0.5954732298851013, "critical": null, "confirmations": 1}
+  }
+}

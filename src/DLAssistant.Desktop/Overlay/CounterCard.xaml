@@ -1,0 +1,58 @@
+<UserControl x:Class="DLAssistant.Desktop.Overlay.CounterCard"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Width="344" IsHitTestVisible="False" Focusable="False"
+ FontFamily="{StaticResource Ui}" Foreground="{StaticResource Text}"
+ UseLayoutRounding="True" SnapsToDevicePixels="True">
+ <Border Background="{StaticResource Background}" CornerRadius="0,15,15,0"
+         BorderBrush="#958BE9D0" BorderThickness="0,1,1,1" Padding="14,5,14,4">
+  <StackPanel>
+   <DockPanel LastChildFill="False" Height="38">
+    <Path Width="18" Height="21" Margin="0,0,8,0" VerticalAlignment="Center"
+          Stroke="{StaticResource Teal}" StrokeThickness="1.8" StrokeLineJoin="Round"
+          StrokeStartLineCap="Round" StrokeEndLineCap="Round" Fill="#168BE9D0"
+          Data="M9,1 L17,4 V9 Q17,16 9,20 Q1,16 1,9 V4 Z M5,10 L8,13 13,7"/>
+    <TextBlock Text="反制装备" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+    <TextBlock x:Name="Hint" DockPanel.Dock="Right" Text="按需购买" Style="{StaticResource Hint}"/>
+   </DockPanel>
+   <ItemsControl x:Name="Advice" Focusable="False">
+    <ItemsControl.ItemTemplate>
+     <DataTemplate>
+      <Border BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="0,7">
+       <Grid>
+        <Grid.ColumnDefinitions>
+         <ColumnDefinition Width="126"/>
+         <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+         <Image Width="38" Height="38" Source="{Binding Icon}" Stretch="Uniform"
+                Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality">
+          <Image.Style>
+           <Style TargetType="Image">
+            <Style.Triggers>
+             <Trigger Property="Source" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+            </Style.Triggers>
+           </Style>
+          </Image.Style>
+         </Image>
+         <Viewbox StretchDirection="DownOnly" MaxWidth="73" VerticalAlignment="Center">
+          <TextBlock Text="{Binding Item}" Foreground="{StaticResource Teal}" FontSize="16" FontWeight="SemiBold"/>
+         </Viewbox>
+        </StackPanel>
+        <StackPanel Grid.Column="1">
+         <Viewbox StretchDirection="DownOnly" HorizontalAlignment="Left">
+          <TextBlock Text="{Binding Targets}" Foreground="{StaticResource Text}"
+                     FontSize="15" FontWeight="SemiBold"/>
+         </Viewbox>
+         <Viewbox StretchDirection="DownOnly" Margin="0,2,0,0" HorizontalAlignment="Left">
+          <TextBlock Text="{Binding Reason}" Style="{StaticResource Hint}"/>
+         </Viewbox>
+        </StackPanel>
+       </Grid>
+      </Border>
+     </DataTemplate>
+    </ItemsControl.ItemTemplate>
+   </ItemsControl>
+  </StackPanel>
+ </Border>
+</UserControl>

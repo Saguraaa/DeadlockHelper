@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DLAssistant.Capture/DLAssistant.Capture.csproj" />
+    <Project Path="src/DLAssistant.Live/DLAssistant.Live.csproj" />
+    <Project Path="src/DLAssistant.Core/DLAssistant.Core.csproj" />
+    <Project Path="src/DLAssistant.Desktop/DLAssistant.Desktop.csproj" />
+    <Project Path="src/DLAssistant.Infrastructure/DLAssistant.Infrastructure.csproj" />
+    <Project Path="src/DLAssistant.Vision/DLAssistant.Vision.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/AssetReader/AssetReader.csproj" />
+    <Project Path="tools/ReplayHud/ReplayHud.csproj" />
+  </Folder>
+</Solution>

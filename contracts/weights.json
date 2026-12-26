@@ -1,0 +1,9 @@
+{
+  "artifacts/model/a2-map1-500-1222-r1/calibration.json": "9690534b52eba986873c3c00800cd0e8176a576773cdaa7ebf97ac3595fad18e",
+  "artifacts/model/a2-map1-500-1222-r1/model.pt": "bc6f7fd81f2476dc33a97a0e0b57ed9d7e9722e0e4f97c5ac8f8fa2966e7e51e",
+  "artifacts/model/a2-map1-500-1222-r1/st_model.py": "5cfbfd59874da3e3be4a1da8f7a67fbac88408f93c0f5ece7fb212b633d9b1a3",
+  "artifacts/model/st-fight-v2-182-a1-20261220-1227/model.pt": "cc4b62e069a8751854a39aab215bb4672553b7890a19321f67086055fd24abb5",
+  "artifacts/model/st-fight-v2-182-a1-20261220-1227/st_model.py": "5cfbfd59874da3e3be4a1da8f7a67fbac88408f93c0f5ece7fb212b633d9b1a3",
+  "artifacts/research/model/localizer.pt": "13bd463e172d3732259dd3487b9a7190a5ce57ce6b53acfd6384c53fcc1b13d0",
+  "artifacts/research/overlap/crowd.pt": "9b3f238e555be7fb6a060ca3b21dc749be9e85d7fa7de07d939809e8aa6f3f4c"
+}

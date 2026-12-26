@@ -1,0 +1,8 @@
+{
+  "model": "st-fight-v2-182-a1-20261220-1227",
+  "levels": {
+    "conservative": {"release": 0.29971373081207275, "trigger": 0.5768918395042419, "critical": 1.1},
+    "standard": {"release": 0.04546047002077103, "trigger": 0.29971373081207275, "critical": 0.85},
+    "sensitive": {"release": -0.6570214033126831, "trigger": 0.04546047002077103, "critical": 0.6}
+  }
+}
